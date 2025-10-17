@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Portal de Estudos - Materiais e Videoaulas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Botão flutuante para mobile -->
+  <button id="sidebarFloatingToggle" class="sidebar-floating-toggle">☰</button>
+
+  <!-- Menu Lateral -->
+  <nav id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <h3>Conteúdo</h3>
+      <button id="sidebarToggle" class="sidebar-toggle">☰</button>
+    </div>
+    
+    <ul class="sidebar-menu">
+      <li class="menu-category">Categorias</li>
+      <li>
+        <a href="#" class="menu-item active" data-category="geral">
+          <span class="menu-icon">🌐</span>
+          <span>Geral</span>
+          <div class="menu-item-tooltip">Geral</div>
+        </a>
+      </li>
+      <li>
+        <a href="#" class="menu-item" data-category="aprendizado">
+          <span class="menu-icon">📚</span>
+          <span>Farmácia</span>
+          <div class="menu-item-tooltip">Aprendizado</div>
+        </a>
+      </li>
+      <li>
+        <a href="#" class="menu-item" data-category="acs">
+          <span class="menu-icon">👨‍⚕️</span>
+          <span>ACS</span>
+          <div class="menu-item-tooltip">ACS</div>
+        </a>
+      </li>
+      <li>
+        <a href="#" class="menu-item" data-category="recepcionista">
+          <span class="menu-icon">💼</span>
+          <span>Recepcionista</span>
+          <div class="menu-item-tooltip">Recepcionista</div>
+        </a>
+      </li>
+      <li>
+        <a href="#" class="menu-item" data-category="medicos">
+          <span class="menu-icon">🥼</span>
+          <span>Médicos/Dentistas/Enfermeiros</span>
+          <div class="menu-item-tooltip">Médicos/Dentistas/Enfermeiros</div>
+        </a>
+      </li>
+      <li>
+        <a href="#" class="menu-item" data-category="escuta">
+          <span class="menu-icon">🎧</span>
+          <span>Escuta Inicial</span>
+          <div class="menu-item-tooltip">Escuta Inicial</div>
+        </a>
+      </li>
+      
+      <li class="menu-category">Conta</li>
+      <!-- Botão Entrar (visível quando não logado) -->
+      <li id="loginSidebarItem" style="display: none;">
+        <a href="login.html" class="menu-item">
+          <span class="menu-icon">🔐</span>
+          <span>Entrar</span>
+          <div class="menu-item-tooltip">Entrar</div>
+        </a>
+      </li>
+      <!-- Botão Sair (visível quando logado) -->
+      <li id="logoutSidebarItem" style="display: none;">
+        <a href="#" class="menu-item logout">
+          <span class="menu-icon">🚪</span>
+          <span>Sair</span>
+          <div class="menu-item-tooltip">Sair</div>
+        </a>
+      </li>
+      <!-- Botão Painel Admin (visível para admin) -->
+      <li id="adminSidebarItem" style="display: none;">
+        <a href="admin.html" class="menu-item">
+          <span class="menu-icon">⚙️</span>
+          <span>Painel Admin</span>
+          <div class="menu-item-tooltip">Painel Admin</div>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Overlay para mobile -->
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <!-- Conteúdo Principal -->
+  <div id="mainContent" class="main-content-wrapper">
+    <header class="topbar">
+      <div class="container">
+        <div class="brand">
+          <h1>Portal de Aprendizado — ACS</h1>
+          <p class="subtitle">Vídeo aulas e materiais para o novo sistema de saúde</p>
+        </div>
+        <div class="header-actions">
+          <input id="search" type="search" placeholder="🔍 Buscar vídeo ou material...">
+        </div>
+        <!-- NOVA DIV PARA BOTÕES DE CONTA (VISÍVEL APENAS NO DESKTOP) -->
+        <div class="account-actions">
+          <a id="loginLink" href="login.html" class="btn small">Entrar</a>
+          <button id="logoutBtn" class="btn small" style="display:none">Sair</button>
+          <a id="adminLink" href="admin.html" class="btn small" style="display:none">Painel Admin</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <div class="category-header">
+        <h2 id="categoryTitle">🌐 Conteúdo Geral</h2>
+        <p id="categoryDescription" class="muted">Todos os materiais e videoaulas disponíveis</p>
+      </div>
+
+      <section>
+        <h3>🎥 Videoaulas</h3>
+        <div id="video-container" class="grid"></div>
+      </section>
+
+      <section>
+        <h3>📘 Materiais</h3>
+        <div id="material-container" class="grid"></div>
+      </section>
+
+      <section id="commentsSection">
+        <h3>💬 Sugestões e dúvidas</h3>
+        <div id="commentArea">
+          <textarea id="commentInput" placeholder="Escreva sua sugestão ou dúvida..."></textarea>
+          <div style="margin-top:8px">
+            <button id="sendCommentBtn" class="btn">Enviar comentário</button>
+            <span id="commentHint" class="muted">* É preciso entrar com e-mail para comentar.</span>
+          </div>
+        </div>
+        <div id="commentsList" style="margin-top:18px"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <small>© Portal ACS — Capacitação • 2025</small>
+    </footer>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-analytics-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBEWX9NrRmgUJhGehDOLWbMSf4xKihBpjs",
+      authDomain: "projeto-usf.firebaseapp.com",
+      projectId: "projeto-usf",
+      storageBucket: "projeto-usf.firebasestorage.app",
+      messagingSenderId: "999695737901",
+      appId: "1:999695737901:web:5b97179608f8327e6944a4",
+      measurementId: "G-D68L8H545C"
+    };
+    
+    const app = firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const analytics = firebase.analytics();
+  </script>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Login - Portal de Estudos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container center">
+    <div class="card auth-card">
+      <h2>Entrar — Portal de Estudos</h2>
+      
+      <input id="email" type="email" placeholder="E-mail" value="pjdevalexandre@gmail.com">
+      <input id="password" type="password" placeholder="Senha" value="123456">
+      
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px">
+        <button id="loginBtn" class="btn">Entrar</button>
+        <button id="signupBtn" class="btn outline">Criar conta</button>
+      </div>
+      
+      <p id="authMsg" class="muted" style="margin-top:12px;min-height:20px;"></p>
+
+      <a href="index.html" class="muted small" style="display:inline-block;margin-top:16px;">Voltar ao portal</a>
+    </div>
+  </main>
+
+  <!-- Firebase CDN - VERSÃO COMPATÍVEL -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    // Elementos
+    const email = document.getElementById('email');
+    const password = document.getElementById('password');
+    const loginBtn = document.getElementById('loginBtn');
+    const signupBtn = document.getElementById('signupBtn');
+    const authMsg = document.getElementById('authMsg');
+
+    // Configuração do Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyBEWX9NrRmgUJhGehDOLWbMSf4xKihBpjs",
+      authDomain: "projeto-usf.firebaseapp.com",
+      projectId: "projeto-usf",
+      storageBucket: "projeto-usf.firebasestorage.app",
+      messagingSenderId: "999695737901",
+      appId: "1:999695737901:web:5b97179608f8327e6944a4",
+      measurementId: "G-D68L8H545C"
+    };
+
+    let app, auth, db;
+
+    // Funções de autenticação
+    function setLoading(loading) {
+      loginBtn.disabled = loading;
+      signupBtn.disabled = loading;
+      loginBtn.textContent = loading ? 'Entrando...' : 'Entrar';
+      signupBtn.textContent = loading ? 'Criando...' : 'Criar conta';
+    }
+
+    function showMessage(message, isError = false) {
+      authMsg.textContent = message;
+      authMsg.style.color = isError ? '#dc2626' : '#059669';
+    }
+
+    // Inicializar Firebase
+    function initializeFirebase() {
+      try {
+        app = firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        db = firebase.firestore();
+        console.log('Firebase inicializado com sucesso');
+        return true;
+      } catch (error) {
+        console.error('Erro ao inicializar Firebase:', error);
+        showMessage('Erro ao conectar com o servidor. Tente novamente.', true);
+        return false;
+      }
+    }
+
+    // Login
+    loginBtn.addEventListener('click', async () => {
+      if (!auth) {
+        showMessage('Firebase não inicializado. Recarregue a página.', true);
+        return;
+      }
+
+      const userEmail = email.value.trim();
+      const userPassword = password.value.trim();
+
+      if (!userEmail || !userPassword) {
+        showMessage('Preencha e-mail e senha!', true);
+        return;
+      }
+
+      setLoading(true);
+      showMessage('Fazendo login...');
+
+      try {
+        const userCredential = await auth.signInWithEmailAndPassword(userEmail, userPassword);
+        showMessage('Login realizado! Redirecionando...');
+        
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 1000);
+      } catch (error) {
+        let errorMessage = 'Erro no login: ';
+        switch (error.code) {
+          case 'auth/user-not-found':
+            errorMessage += 'Usuário não encontrado. Crie uma conta primeiro.';
+            break;
+          case 'auth/wrong-password':
+            errorMessage += 'Senha incorreta.';
+            break;
+          default:
+            errorMessage += error.message;
+        }
+        showMessage(errorMessage, true);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // Criar conta
+    signupBtn.addEventListener('click', async () => {
+      if (!auth) {
+        showMessage('Firebase não inicializado. Recarregue a página.', true);
+        return;
+      }
+
+      const userEmail = email.value.trim();
+      const userPassword = password.value.trim();
+
+      if (!userEmail || !userPassword) {
+        showMessage('Preencha e-mail e senha!', true);
+        return;
+      }
+
+      if (userPassword.length < 6) {
+        showMessage('A senha deve ter pelo menos 6 caracteres!', true);
+        return;
+      }
+
+      setLoading(true);
+      showMessage('Criando conta...');
+
+      try {
+        const userCredential = await auth.createUserWithEmailAndPassword(userEmail, userPassword);
+        showMessage('Conta criada com sucesso! Redirecionando...');
+        
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 1000);
+      } catch (error) {
+        let errorMessage = 'Erro ao criar conta: ';
+        switch (error.code) {
+          case 'auth/email-already-in-use':
+            errorMessage += 'Este e-mail já está em uso. Faça login.';
+            break;
+          default:
+            errorMessage += error.message;
+        }
+        showMessage(errorMessage, true);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // Inicializar quando a página carregar
+    document.addEventListener('DOMContentLoaded', () => {
+      initializeFirebase();
+      
+      // Verificar autenticação
+      if (auth) {
+        auth.onAuthStateChanged((user) => {
+          if (user) {
+            showMessage(`Já está logado como ${user.email}. Redirecionando...`);
+            setTimeout(() => {
+              window.location.href = 'index.html';
+            }, 1500);
+          }
+        });
+      }
+    });
+
+    // Enter para login
+    password.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        loginBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>

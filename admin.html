@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Painel Admin - Portal ACS</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .admin-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    
+    .stat-card {
+      background: linear-gradient(135deg, #0b6ef6, #1e3a8a);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    
+    .stat-number {
+      font-size: 32px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    
+    .stat-label {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+    
+    .admin-section {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 12px rgba(12, 18, 31, 0.08);
+    }
+    
+    .access-item, .comment-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    
+    .access-item:last-child, .comment-item:last-child {
+      border-bottom: none;
+    }
+    
+    .user-info {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .user-email {
+      font-weight: 600;
+      color: #1a365d;
+    }
+    
+    .access-time, .comment-time {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    
+    .comment-content {
+      margin: 8px 0;
+      line-height: 1.5;
+    }
+    
+    .admin-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    @media (max-width: 768px) {
+      .admin-stats {
+        grid-template-columns: 1fr;
+      }
+      
+      .access-item, .comment-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      
+      .admin-actions {
+        align-self: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <div class="brand"><h1>Painel Administrativo</h1></div>
+      <div class="header-actions">
+        <a href="index.html" class="btn small">Voltar ao Portal</a>
+        <button id="logoutAdmin" class="btn small">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div class="admin-stats">
+      <div class="stat-card">
+        <div class="stat-number" id="totalAccesses">0</div>
+        <div class="stat-label">Total de Acessos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="totalComments">0</div>
+        <div class="stat-label">Total de Comentários</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="uniqueUsers">0</div>
+        <div class="stat-label">Usuários Únicos</div>
+      </div>
+    </div>
+
+    <section class="admin-section">
+      <h2>📊 Acessos Recentes</h2>
+      <div id="accessList" class="access-list"></div>
+    </section>
+
+    <section class="admin-section">
+      <h2>💬 Comentários</h2>
+      <div id="adminComments" class="comments-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer"><small>Administração — Portal ACS</small></footer>
+
+  <!-- USAR MESMA VERSÃO DO FIREBASE -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    // Use a mesma configuração do index.html
+    const firebaseConfig = {
+      apiKey: "AIzaSyBEWX9NrRmgUJhGehDOLWbMSf4xKihBpjs",
+      authDomain: "projeto-usf.firebaseapp.com",
+      projectId: "projeto-usf",
+      storageBucket: "projeto-usf.firebasestorage.app",
+      messagingSenderId: "999695737901",
+      appId: "1:999695737901:web:5b97179608f8327e6944a4",
+      measurementId: "G-D68L8H545C"
+    };
+    
+    // Inicializar Firebase
+    let app, auth, db;
+    try {
+      app = firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth();
+      db = firebase.firestore();
+      console.log('Firebase inicializado no admin');
+    } catch (error) {
+      // Se já estiver inicializado, usa as instâncias existentes
+      app = firebase.app();
+      auth = firebase.auth();
+      db = firebase.firestore();
+      console.log('Firebase já inicializado, usando instância existente');
+    }
+
+    // IMPORTANTE: Use o MESMO e-mail do script.js
+    const adminEmails = ['pjdevalexandre@gmail.com'];
+
+    const accessList = document.getElementById('accessList');
+    const adminComments = document.getElementById('adminComments');
+    const logoutAdmin = document.getElementById('logoutAdmin');
+    const totalAccesses = document.getElementById('totalAccesses');
+    const totalComments = document.getElementById('totalComments');
+    const uniqueUsers = document.getElementById('uniqueUsers');
+
+    logoutAdmin.addEventListener('click', () => {
+      auth.signOut().then(() => {
+        location.href = 'index.html';
+      });
+    });
+
+    // Função melhorada para verificar admin
+    function checkAdminAccess(user) {
+      if (!user) return false;
+      
+      const userEmail = user.email.toLowerCase().trim();
+      const isAdmin = adminEmails.some(adminEmail => 
+        adminEmail.toLowerCase().trim() === userEmail
+      );
+      
+      console.log('Verificação de admin no painel:', {
+        userEmail: userEmail,
+        adminEmails: adminEmails,
+        isAdmin: isAdmin
+      });
+      
+      return isAdmin;
+    }
+
+    // Função para calcular estatísticas
+    async function calculateStats(accesses, comments) {
+      // Total de acessos
+      totalAccesses.textContent = accesses.length;
+      
+      // Total de comentários
+      totalComments.textContent = comments.length;
+      
+      // Usuários únicos
+      const uniqueUsersSet = new Set(accesses.map(access => access.usuario));
+      uniqueUsers.textContent = uniqueUsersSet.size;
+    }
+
+    auth.onAuthStateChanged(async user => {
+      console.log('Estado de autenticação no admin:', user ? user.email : 'Não logado');
+      
+      if (!user) {
+        alert('Você precisa entrar para acessar o painel.');
+        location.href = 'login.html';
+        return;
+      }
+      
+      // Verificação de acesso admin
+      if (!checkAdminAccess(user)) {
+        alert('Acesso negado. Você não é administrador.');
+        auth.signOut();
+        location.href = 'index.html';
+        return;
+      }
+
+      console.log('Admin autenticado com sucesso:', user.email);
+
+      // carregar acessos
+      accessList.innerHTML = '<p class="muted">Carregando acessos...</p>';
+      try {
+        const accSnap = await db.collection('acessos').orderBy('data','desc').limit(200).get();
+        accessList.innerHTML = '';
+        
+        if (accSnap.empty) {
+          accessList.innerHTML = '<p class="muted">Nenhum acesso registrado ainda.</p>';
+        } else {
+          const accesses = [];
+          accSnap.forEach(d => {
+            const a = d.data();
+            accesses.push(a);
+            
+            const div = document.createElement('div');
+            div.className = 'access-item';
+            div.innerHTML = `
+              <div class="user-info">
+                <span class="user-email">${a.usuario || 'Visitante'}</span>
+                <span class="access-time">${a.data ? new Date(a.data.seconds*1000).toLocaleString('pt-BR') : 'Data inválida'}</span>
+              </div>
+            `;
+            accessList.appendChild(div);
+          });
+          
+          // Carregar comentários para calcular estatísticas
+          const comSnap = await db.collection('comentarios').orderBy('data','desc').get();
+          const comments = [];
+          
+          adminComments.innerHTML = '';
+          
+          if (comSnap.empty) {
+            adminComments.innerHTML = '<p class="muted">Nenhum comentário ainda.</p>';
+          } else {
+            comSnap.forEach(d => {
+              const c = d.data();
+              comments.push(c);
+              
+              const div = document.createElement('div');
+              div.className = 'comment-item';
+              div.innerHTML = `
+                <div style="flex: 1;">
+                  <div class="user-info">
+                    <span class="user-email">${c.usuario || 'Anônimo'}</span>
+                    <span class="comment-time">${c.data ? new Date(c.data.seconds*1000).toLocaleString('pt-BR') : 'Data inválida'}</span>
+                  </div>
+                  <div class="comment-content">${c.texto}</div>
+                </div>
+                <div class="admin-actions">
+                  <button data-id="${d.id}" class="btn small deleteComment" style="background:#dc2626;border:none">Excluir</button>
+                </div>
+              `;
+              adminComments.appendChild(div);
+            });
+
+            // excluir comentários
+            adminComments.addEventListener('click', async (e) => {
+              const btn = e.target.closest('.deleteComment');
+              if (!btn) return;
+              const id = btn.dataset.id;
+              if (!confirm('Excluir este comentário permanentemente?')) return;
+              
+              try {
+                await db.collection('comentarios').doc(id).delete();
+                btn.closest('.comment-item').remove();
+                // Atualizar estatísticas
+                calculateStats(accesses, comments.filter(c => c.id !== id));
+              } catch (error) {
+                console.error('Erro ao excluir comentário:', error);
+                alert('Erro ao excluir comentário.');
+              }
+            });
+          }
+          
+          // Calcular estatísticas
+          calculateStats(accesses, comments);
+        }
+      } catch (error) {
+        console.error('Erro ao carregar dados:', error);
+        accessList.innerHTML = '<p class="muted">Erro ao carregar dados.</p>';
+      }
+    });
+  </script>
+</body>
+</html>
